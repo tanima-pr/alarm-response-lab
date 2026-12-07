@@ -1,0 +1,17 @@
+Section,ID,Title,Type,Priority,Preconditions,Steps,Expected Result
+Ingest,TC-01,Valid forced event is ingested,Functional,High,Lab up; flow deployed,python device_sim.py door forced,Event appears in debug 1 as parsed object
+Validation,TC-02,Truncated JSON is routed to invalid-event handling,Negative,High,Lab up,python device_sim.py malformed (case 1),Message reaches invalid event with msg.error; not silently dropped
+Validation,TC-03,Non-JSON payload is routed to invalid-event handling,Negative,High,Lab up,python device_sim.py malformed (case 2: DOOR FORCED),Message reaches invalid event
+Validation,TC-04,Unknown state is rejected,Negative,High,Lab up,python device_sim.py malformed (case 3: state exploded),"Routed to invalid event, not processed"
+Validation,TC-05,Missing state is rejected,Negative,High,Lab up,python device_sim.py malformed (case 4: no state),Routed to invalid event
+Validation,TC-06,Regression: valid events still processed after malformed burst,Regression,High,Lab up,Send malformed burst then door forced,Valid event alerts normally
+Alerting,TC-07,Forced door emails security desk; subject names door,Functional,Critical,Mailpit cleared,python device_sim.py door forced --id 11,1 email to security-desk@lab.local within 2 s; subject ALERT: door-11 forced
+Alerting,TC-08,Closed door sends no email,Negative,Medium,Mailpit cleared,python device_sim.py door closed --id 12,No email
+Escalation,TC-09,No ack escalates to supervisor at 30 s,Functional,Critical,Mailpit cleared,door forced --id 11; send no ack; wait 35 s,1 email to supervisor@lab.local at 30 s +/- 3 s
+Escalation,TC-10,Valid ack within window cancels escalation,Functional,Critical,Mailpit cleared,door forced --id 13; ack --id 13 at +10 s; wait 35 s,Alert only; no escalation
+Escalation,TC-11,Ack for another door does not cancel escalation,Negative,Critical,Mailpit cleared,door forced --id 14; ack --id 15 at +5 s; wait 35 s,Door 14 escalates at ~30 s
+Escalation,TC-12,Two doors forced produce two escalations,Functional,Critical,Mailpit cleared,door forced --id 16; door forced --id 17 at +2 s; no ack,Escalation for each door
+Escalation,TC-13,Re-forced after ack escalates again,Functional,High,Mailpit cleared,"forced, ack +5 s, forced again +10 s, no ack",2 alerts; escalation ~30 s after second alarm
+Escalation,TC-14,Stray ack before alarm does not pre-cancel,Negative,High,Mailpit cleared,ack --id 19; door forced --id 19 at +3 s,Escalation at ~30 s
+Escalation,TC-15,Ack without device_id is rejected,Negative,High,Mailpit cleared,door forced --id 20; publish ack to site/ack/door/20 with no device_id,Ack rejected; escalation at ~30 s
+Escalation,TC-16,Ack with topic/payload door mismatch is rejected,Security,High,Mailpit cleared,doors 21 and 22 forced; publish to site/ack/door/21 payload device_id door-22,Ack rejected; both doors escalate

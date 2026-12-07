@@ -1,0 +1,82 @@
+Escalation break tests, 2026-12-07 (UTC). Mailpit cleared before each test.
+Simulator publishes to broker 192.168.18.30:1883; emails read from Mailpit API.
+Escalation window = 30 s. All events simulated (simulated: true).
+
+== Baseline A: door 1 forced, no ack  -> PASS
+20:24:47.168 -> site/door/1/state forced
+20:24:47.246  security-desk@lab.local  ALERT: door forced                  (+78 ms)
+20:25:17.274  supervisor@lab.local     ESCALATION ... no acknowledgement   (+30.106 s)
+
+== Baseline B: door 1 forced, ack door 1 at +10 s  -> PASS
+20:25:27.682 -> site/door/1/state forced
+20:25:37.775 -> site/ack/door/1
+20:25:27.762  security-desk@lab.local  ALERT: door forced
+(no escalation by +38 s)
+
+== T1: door 1 forced, ack for DOOR 2 at +5 s  -> FAIL (DEF-003)
+20:27:41.578 -> site/door/1/state forced
+20:27:46.667 -> site/ack/door/2
+20:27:41.654  security-desk@lab.local  ALERT: door forced  Device: door-1
+(no escalation for door-1 by +35 s; expected one at ~+30 s)
+
+== T2: door 1 forced, door 2 forced at +2 s, no acks  -> FAIL (DEF-004)
+20:28:20.998 -> site/door/1/state forced
+20:28:23.083 -> site/door/2/state forced
+20:28:21.103  security-desk@lab.local  ALERT: door forced  Device: door-1
+20:28:23.145  security-desk@lab.local  ALERT: door forced  Device: door-2
+20:28:51.109  supervisor@lab.local     ESCALATION          Device: door-1
+(no escalation for door-2; expected one at ~20:28:53)
+
+== T3: door 1 forced, ack +5 s, door 1 forced again +10 s, no ack  -> PASS
+20:29:01.988 -> forced ; 20:29:07.065 -> ack ; 20:29:12.156 -> forced
+20:29:02.067  ALERT ; 20:29:12.240 ALERT
+20:29:42.251  ESCALATION (30.095 s after second alarm)
+Note: both events show seq 1 (simulator restarts its counter per run).
+
+== T4: stray ack door 1, then door 1 forced +3 s, no ack  -> PASS
+20:29:54.633 -> site/ack/door/1 ; 20:29:57.719 -> forced
+20:29:57.804  ALERT ; 20:30:27.829 ESCALATION (+30.110 s)
+
+==========================================================================
+RETEST after per-door fix (2026-12-07). Change: `key by door` sets
+msg.topic = payload.device_id before the timer; `cancel timer` sets the same
+key on acks; `escalation timer` handling = each msg.topic independently.
+Backup of pre-fix flow: lab/history/flows-before-perdoor-fix.json
+
+== T1 retest: door 1 forced, ack DOOR 2 at +5 s  -> PASS (DEF-003 verified fixed)
+20:33:20.817  ALERT door-1
+20:33:50.833  ESCALATION door-1 (+30.1 s)
+
+== T2 retest: doors 1 and 2 forced 2 s apart, no ack  -> PASS (DEF-004 verified fixed)
+20:33:56.055  ALERT door-1 ; 20:33:58.118 ALERT door-2
+20:34:26.111  ESCALATION door-1 ; 20:34:28.131 ESCALATION door-2
+
+== Regression
+B  forced + ack same door at +10 s -> alert only ............ PASS
+T3 forced, ack, forced again -> escalation 30.0 s after 2nd .. PASS
+T4 stray ack then forced -> escalation ....................... PASS
+C  closed -> no email ......................................... PASS
+
+== T5 (new): forced, then ack with no device_id at +5 s  -> PASS
+20:36:42.381  ALERT door-1
+20:37:12.398  ESCALATION door-1 (malformed ack ignored, fail-safe)
+
+== T6: doors 1 and 2 forced; at +5 s ack published on site/ack/door/1 with payload device_id "door-2"  -> FAIL (DEF-006)
+20:38:31.159  ALERT door-1 ; 20:38:31.198 ALERT door-2
+20:39:01.175  ESCALATION door-1 only
+Door 2 escalation suppressed by an ack that arrived on door 1's topic.
+Door 1 (the door named in the topic) was NOT treated as acknowledged.
+
+==========================================================================
+RETEST after ack validation fix (2026-12-07). Change: `cancel timer` replaced
+by function node `validate ack`: door ID taken from topic site/ack/door/<n>;
+ack accepted only if payload device_id == door-<n>; otherwise routed to
+`invalid event` with msg.error. Backup: lab/history/flows-before-ack-validation.json
+
+T6 mismatched ack (topic door/1, payload door-2) -> both doors escalate ... PASS (DEF-006 verified fixed)
+   20:41:13.533 ESCALATION door-1 ; 20:41:13.571 ESCALATION door-2
+B  valid ack same door at +10 s -> alert only ............................ PASS
+T1 ack for door 2 during door-1 alarm -> door-1 escalates (+30.0 s) ...... PASS
+T3 forced, ack, forced again -> escalation 30.0 s after 2nd .............. PASS
+T5 ack with no device_id -> rejected, door-1 escalates (+30.0 s) ......... PASS
+Not rerun this round (no ack path change affects them): T2, T4, closed.

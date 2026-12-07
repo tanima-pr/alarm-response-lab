@@ -1,0 +1,17 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2.0.18
+    ports: ["1883:1883"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    restart: unless-stopped
+  workflow:
+    image: nodered/node-red:3.1.9
+    ports: ["1880:1880"]
+    volumes:
+      - ./nodered-data:/data
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit:v1.20.0
+    ports: ["8025:8025", "1025:1025"]
+    restart: unless-stopped

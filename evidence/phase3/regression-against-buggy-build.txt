@@ -1,0 +1,17 @@
+Scenarios sent. Waiting for escalation windows (48s)...
+
+Regression run 2026-12-07 15:48  (13 emails in Mailpit)
+
+  FAIL  TC-07      forced -> security desk alert < 2 s, subject names door  [1 alert(s), 'ALERT: door forced', +0.09s]
+  FAIL  TC-09      no ack -> supervisor escalation at ~30 s  [0 escalation(s)]
+  PASS  TC-08      closed -> no email
+  PASS  TC-10      valid ack within window -> no escalation
+  FAIL  TC-11      ack for other door doesn't cancel (DEF-003)  [0 escalation(s)]
+  FAIL  TC-12      two doors -> two escalations (DEF-004)  [door-16:0 door-17:0]
+  PASS  TC-13      re-forced after ack -> escalation ~30 s after 2nd  [2 alert(s), 1 escalation(s)]
+  FAIL  TC-14      stray ack doesn't pre-cancel  [0 escalation(s)]
+  FAIL  TC-15      ack without device_id rejected (fail-safe)  [0 escalation(s)]
+  FAIL  TC-16      mismatched ack topic/payload rejected (DEF-006)
+  PASS  TC-02..06  malformed burst doesn't break valid processing
+
+4/11 passed
