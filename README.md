@@ -20,7 +20,7 @@ Full versions and IPs: [ENVIRONMENT.md](ENVIRONMENT.md).
 ## Scope and honesty notes
 - **Devices are simulated.** Door contacts, panic buttons and responder acks come from `simulator/device_sim.py`, which publishes the same MQTT messages a real device would. Every simulated event carries `"simulated": true`. No physical hardware is in the loop yet; an ESP32 can replace the simulator without changing the workflow.
 - **The workflow layer is Node-RED**, standing in for a commercial integration platform. The scenarios (forced door, alert, escalation if unacknowledged) are modelled on publicly described physical-security workflows; this lab is not affiliated with any vendor.
-- **Built with AI assistance (Claude)** for setup guidance, the simulator, and the regression script. Test design decisions, test execution, defect triage and verification were done and checked by me against the evidence in `evidence/`.
+- **Built with AI-assisted tooling** for setup guidance, the simulator, and the regression script. Test design decisions, test execution, defect triage and verification were done and checked by me against the evidence in `evidence/`.
 - All timings were measured on a single laptop lab (Apple M4, Wi-Fi) and are not performance claims.
 
 ## Phase 1 findings (test environment)
