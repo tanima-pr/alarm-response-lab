@@ -1,17 +1,19 @@
 # Alarm Response Integration Lab
 
-A hands-on QA lab that tests an event-driven alarm workflow on real hardware: a door contact or panic button raises an event, an integration layer applies rules, and alerts go to a responder and a security desk, with escalation if nobody acknowledges.
+A hands-on QA lab that tests an event-driven physical-security alarm workflow: a door contact or panic button raises an event over MQTT, an integration layer validates it and applies rules, an alert goes to the security desk, and the alarm escalates to a supervisor if no responder acknowledges it within 30 seconds.
 
 > Status: Phase 1 (test environment) and Phase 3 (workflow rules + testing) complete. 6 defects found, all fixed and verified; automated regression suite 11/11 on the final build. Field devices are **simulated** (`simulator/device_sim.py`); no physical hardware yet.
 
 ## Architecture
 ```
-ESP32 (door contact, panic button)
-        │ MQTT (Wi-Fi)
+Simulated devices (door contact, panic button, responder ack)   simulator/device_sim.py
+        │ MQTT over Wi-Fi
         ▼
-Mosquitto broker ──► Node-RED rules ──► Email (Mailpit)
-  (Ubuntu VM, Docker)        │
-                             └──► Responder "radio" (MQTT topic / ESP32 LED)
+Mosquitto broker ──► Node-RED rules ──► alert email: security desk     (Mailpit)
+                       │  validate        │
+                       │  per-door timer  └─ no ack in 30 s ─► escalation email: supervisor
+                       └─ malformed / rejected ─► invalid-event handler
+        (all in Docker on an Ubuntu 26.04 VM, UTM on macOS)
 ```
 Full versions and IPs: [ENVIRONMENT.md](ENVIRONMENT.md).
 
